@@ -17,7 +17,7 @@ from selenium.webdriver.common.by import By
 # TO CHANGE: put the links of your two forms here
 # ------------------------------------------------------------------
 KOBO_URL = "https://ee.kobotoolbox.org/x/PbB8JahJ"
-GOOGLE_FORM_URL = "https://forms.gle/PASTE-YOUR-GOOGLE-FORMS-LINK"
+GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfvjdQJIzW5CXKZfphFCTr7HejypEIM2g-I4owmMBec_5vj6g/viewform"
 
 DB_FILE = "voitures.db"
 
