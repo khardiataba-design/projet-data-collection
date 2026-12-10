@@ -1,5 +1,5 @@
-# Application Streamlit - Projet final Data Collection
-# Sources : Dakar-Auto et Gaaraas
+# Streamlit app - Final project Data Collection
+# Sources: Dakar-Auto and Gaaraas
 
 import os
 import shutil
@@ -14,41 +14,41 @@ from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
 # ------------------------------------------------------------------
-# A MODIFIER : mets ici les liens de tes deux formulaires
+# TO CHANGE: put the links of your two forms here
 # ------------------------------------------------------------------
-KOBO_URL = "https://ee.kobotoolbox.org/COLLE-TON-LIEN-KOBO"
-GOOGLE_FORM_URL = "https://forms.gle/COLLE-TON-LIEN-GOOGLE-FORMS"
+KOBO_URL = "https://ee.kobotoolbox.org/PASTE-YOUR-KOBO-LINK"
+GOOGLE_FORM_URL = "https://forms.gle/PASTE-YOUR-GOOGLE-FORMS-LINK"
 
 DB_FILE = "voitures.db"
 
-st.set_page_config(page_title="Voitures au Sénégal", page_icon="🚗", layout="wide")
+st.set_page_config(page_title="Cars in Senegal", page_icon="🚗", layout="wide")
 
 
 # ------------------------------------------------------------------
-# Lancer Chrome (sans fenêtre) pour Selenium
+# Start Chrome (without window) for Selenium
 # ------------------------------------------------------------------
-def lancer_navigateur():
+def start_browser():
     options = Options()
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1920,1080")
 
-    # Sur Streamlit Cloud, Chromium est installé grâce au fichier packages.txt
-    chemin_chrome = shutil.which("chromium") or shutil.which("chromium-browser")
-    chemin_driver = shutil.which("chromedriver")
-    if chemin_chrome and chemin_driver:
-        options.binary_location = chemin_chrome
-        return webdriver.Chrome(service=Service(chemin_driver), options=options)
+    # On Streamlit Cloud, Chromium is installed thanks to the packages.txt file
+    path_chrome = shutil.which("chromium") or shutil.which("chromium-browser")
+    path_driver = shutil.which("chromedriver")
+    if path_chrome and path_driver:
+        options.binary_location = path_chrome
+        return webdriver.Chrome(service=Service(path_driver), options=options)
 
-    # Sur ton ordinateur : Selenium trouve Chrome tout seul
+    # On your computer: Selenium finds Chrome by itself
     return webdriver.Chrome(options=options)
 
 
 # ------------------------------------------------------------------
-# Scraping de Dakar-Auto (même code que dans le notebook)
+# Scraping Dakar-Auto (same code as in the notebook)
 # ------------------------------------------------------------------
-def scraper_dakar_auto(driver, nb_pages):
+def scrape_dakar_auto(driver, nb_pages):
     df = pd.DataFrame()
     barre = st.progress(0)
 
@@ -130,9 +130,9 @@ def scraper_dakar_auto(driver, nb_pages):
 
 
 # ------------------------------------------------------------------
-# Scraping de Gaaraas (même code que dans le notebook)
+# Scraping Gaaraas (same code as in the notebook)
 # ------------------------------------------------------------------
-def scraper_gaaraas(driver, nb_pages):
+def scrape_gaaraas(driver, nb_pages):
     df = pd.DataFrame()
     barre = st.progress(0)
 
@@ -142,9 +142,9 @@ def scraper_gaaraas(driver, nb_pages):
         time.sleep(2)
         containers = driver.find_elements(By.CSS_SELECTOR, "a.common-ad-card")
 
-        # page vide : on s'arrête
+        # empty page: we stop
         if len(containers) == 0:
-            st.info(f"Page vide à partir de la page {index_page} : arrêt du scraping.")
+            st.info(f"Empty page from page {index_page}: scraping stopped.")
             break
 
         data = []
@@ -198,12 +198,12 @@ def scraper_gaaraas(driver, nb_pages):
 
 
 # ------------------------------------------------------------------
-# Lire une table de la base SQL
+# Read a table from the SQL database
 # ------------------------------------------------------------------
 @st.cache_data
-def lire_table(nom_table):
+def read_table(table_name):
     conn = sqlite3.connect(DB_FILE)
-    df = pd.read_sql_query(f"SELECT * FROM {nom_table}", conn)
+    df = pd.read_sql_query(f"SELECT * FROM {table_name}", conn)
     conn.close()
     return df
 
@@ -211,81 +211,81 @@ def lire_table(nom_table):
 # ==================================================================
 # MENU
 # ==================================================================
-st.sidebar.title("🚗 Voitures au Sénégal")
+st.sidebar.title("🚗 Cars in Senegal")
 page = st.sidebar.radio(
     "Menu",
     [
-        "1. Scraper des données",
-        "2. Télécharger les données brutes",
+        "1. Scrape data",
+        "2. Download raw data",
         "3. Dashboard",
-        "4. Évaluer l'application",
+        "4. Evaluate the app",
     ],
 )
 
 
 # ==================================================================
-# PAGE 1 : scraper plusieurs pages
+# PAGE 1: scrape several pages
 # ==================================================================
-if page == "1. Scraper des données":
-    st.title("Scraper des données")
-    st.write("Choisis un site et le nombre de pages à scraper avec Selenium.")
+if page == "1. Scrape data":
+    st.title("Scrape data")
+    st.write("Choose a website and the number of pages to scrape with Selenium.")
 
-    source = st.selectbox("Site", ["Dakar-Auto", "Gaaraas"])
-    nb_pages = st.slider("Nombre de pages", min_value=1, max_value=10, value=2)
-    st.caption("Chaque page prend environ 3 secondes. Pour la démo, garde un petit nombre de pages.")
+    source = st.selectbox("Website", ["Dakar-Auto", "Gaaraas"])
+    nb_pages = st.slider("Number of pages", min_value=1, max_value=10, value=2)
+    st.caption("Each page takes about 3 seconds. For the demo, keep a small number of pages.")
 
-    if st.button("Lancer le scraping"):
-        with st.spinner("Scraping en cours..."):
-            driver = lancer_navigateur()
+    if st.button("Start scraping"):
+        with st.spinner("Scraping in progress..."):
+            driver = start_browser()
             try:
                 if source == "Dakar-Auto":
-                    resultat = scraper_dakar_auto(driver, nb_pages)
+                    result = scrape_dakar_auto(driver, nb_pages)
                 else:
-                    resultat = scraper_gaaraas(driver, nb_pages)
+                    result = scrape_gaaraas(driver, nb_pages)
             finally:
                 driver.quit()
 
-        st.success(f"{len(resultat)} annonces récupérées.")
-        st.dataframe(resultat)
+        st.success(f"{len(result)} ads collected.")
+        st.dataframe(result)
         st.download_button(
-            "Télécharger ce résultat (CSV)",
-            resultat.to_csv(index=False).encode("utf-8"),
+            "Download this result (CSV)",
+            result.to_csv(index=False).encode("utf-8"),
             file_name=f"scraping_{source.lower()}.csv",
             mime="text/csv",
         )
 
 
 # ==================================================================
-# PAGE 2 : télécharger les données brutes (Web Scraper)
+# PAGE 2: download the raw data (Web Scraper)
 # ==================================================================
-elif page == "2. Télécharger les données brutes":
-    st.title("Télécharger les données brutes")
-    st.write("Ces fichiers viennent de l'extension Web Scraper, sans aucun nettoyage.")
+elif page == "2. Download raw data":
+    st.title("Download raw data")
+    st.write("These files come from the Web Scraper extension, without any cleaning.")
 
-    fichiers = {
+    files = {
         "Dakar-Auto": "data/dakar_auto_webscraper.csv",
         "Gaaraas": "data/gaaraas_webscraper.csv",
     }
 
-    for nom, chemin in fichiers.items():
+    for nom, path in files.items():
         st.subheader(nom)
-        if os.path.exists(chemin):
-            brut = pd.read_csv(chemin)
-            st.write(f"{len(brut)} lignes")
+        if os.path.exists(path):
+            brut = pd.read_csv(path)
+            st.write(f"{len(brut)} rows")
             st.dataframe(brut.head(10))
-            with open(chemin, "rb") as f:
+            with open(path, "rb") as f:
                 st.download_button(
-                    f"Télécharger {nom} (CSV brut)",
+                    f"Download {nom} (raw CSV)",
                     f.read(),
-                    file_name=os.path.basename(chemin),
+                    file_name=os.path.basename(path),
                     mime="text/csv",
                 )
         else:
-            st.warning(f"Le fichier {chemin} est introuvable.")
+            st.warning(f"The file {path} was not found.")
 
 
 # ==================================================================
-# PAGE 3 : dashboard (données nettoyées, lues dans la base SQL)
+# PAGE 3: dashboard (cleaned data, read from the SQL database)
 # ==================================================================
 elif page == "3. Dashboard":
     st.title("Dashboard")
@@ -293,77 +293,77 @@ elif page == "3. Dashboard":
     source = st.radio("Source", ["Dakar-Auto", "Gaaraas"], horizontal=True)
 
     if source == "Dakar-Auto":
-        df = lire_table("dakar_auto")
+        df = read_table("dakar_auto")
         col_km = "kms_driven"
     else:
-        df = lire_table("gaaraas")
+        df = read_table("gaaraas")
         col_km = "milage"
 
-    # Filtres
+    # Filters
     marques = sorted(df["brand"].dropna().unique())
-    choix = st.sidebar.multiselect("Filtrer par marque", marques)
+    choix = st.sidebar.multiselect("Filter by brand", marques)
     if choix:
         df = df[df["brand"].isin(choix)]
 
     if df.empty:
-        st.warning("Aucune annonce pour ce filtre.")
+        st.warning("No ad for this filter.")
         st.stop()
 
-    # Chiffres clés
+    # Key figures
     c1, c2, c3 = st.columns(3)
-    c1.metric("Nombre d'annonces", f"{len(df):,}".replace(",", " "))
-    c2.metric("Prix moyen (F CFA)", f"{df['price'].mean():,.0f}".replace(",", " "))
-    c3.metric("Prix médian (F CFA)", f"{df['price'].median():,.0f}".replace(",", " "))
+    c1.metric("Number of ads", f"{len(df):,}".replace(",", " "))
+    c2.metric("Average price (F CFA)", f"{df['price'].mean():,.0f}".replace(",", " "))
+    c3.metric("Median price (F CFA)", f"{df['price'].median():,.0f}".replace(",", " "))
 
-    # Graphiques
+    # Charts
     g1, g2 = st.columns(2)
     with g1:
-        st.subheader("Top 10 des marques")
+        st.subheader("Top 10 brands")
         st.bar_chart(df["brand"].value_counts().head(10))
     with g2:
-        st.subheader("Prix moyen par année")
-        par_annee = df.dropna(subset=["year"]).copy()
-        par_annee["year"] = par_annee["year"].astype(int)
-        par_annee = par_annee[par_annee["year"] >= 1990]
-        st.line_chart(par_annee.groupby("year")["price"].mean())
+        st.subheader("Average price by year")
+        by_year = df.dropna(subset=["year"]).copy()
+        by_year["year"] = by_year["year"].astype(int)
+        by_year = by_year[by_year["year"] >= 1990]
+        st.line_chart(by_year.groupby("year")["price"].mean())
 
     g3, g4 = st.columns(2)
     with g3:
         if source == "Dakar-Auto":
-            st.subheader("Carburant")
+            st.subheader("Fuel")
             st.bar_chart(df["fuel"].value_counts())
         else:
-            st.subheader("Région de vente")
+            st.subheader("Region of sale")
             st.bar_chart(df["region"].value_counts())
     with g4:
-        st.subheader("Boîte de vitesses")
+        st.subheader("Gearbox")
         colonne_boite = "transmission" if source == "Dakar-Auto" else "gearbox"
         st.bar_chart(df[colonne_boite].value_counts())
 
     if source == "Dakar-Auto":
-        st.subheader("Catégories de véhicules")
+        st.subheader("Vehicle categories")
         st.bar_chart(df["category"].value_counts())
 
-    st.subheader("Répartition des prix (en millions de F CFA)")
-    prix_millions = df[df["price"] <= 30_000_000]["price"] / 1_000_000
-    tranches = pd.cut(prix_millions, bins=[0, 2, 4, 6, 8, 10, 15, 20, 30]).value_counts().sort_index()
-    tranches.index = tranches.index.astype(str)
-    st.bar_chart(tranches)
+    st.subheader("Price distribution (in millions of F CFA)")
+    price_millions = df[df["price"] <= 30_000_000]["price"] / 1_000_000
+    bins = pd.cut(price_millions, bins=[0, 2, 4, 6, 8, 10, 15, 20, 30]).value_counts().sort_index()
+    bins.index = bins.index.astype(str)
+    st.bar_chart(bins)
 
-    st.subheader("Les données")
+    st.subheader("The data")
     st.dataframe(df.head(200))
-    st.caption(f"Kilométrage : colonne '{col_km}'. Seules les 200 premières lignes sont affichées.")
+    st.caption(f"Mileage: column '{col_km}'. Only the first 200 rows are shown.")
 
 
 # ==================================================================
-# PAGE 4 : formulaires d'évaluation
+# PAGE 4: evaluation forms
 # ==================================================================
-elif page == "4. Évaluer l'application":
-    st.title("Évaluer l'application")
-    st.write("Ton avis nous aide à améliorer l'application. Choisis un formulaire :")
+elif page == "4. Evaluate the app":
+    st.title("Evaluate the app")
+    st.write("Your feedback helps us improve the application. Choose a form:")
 
     c1, c2 = st.columns(2)
     with c1:
-        st.link_button("📝 Formulaire Kobo", KOBO_URL)
+        st.link_button("📝 Kobo form", KOBO_URL)
     with c2:
-        st.link_button("📝 Formulaire Google Forms", GOOGLE_FORM_URL)
+        st.link_button("📝 Google Forms form", GOOGLE_FORM_URL)
